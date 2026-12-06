@@ -11,6 +11,7 @@ import type { WebSearchMode } from "@/app/api/chat/route";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import type { AIProviderKind } from "@/features/ai/utils/model";
 import { loadConversationBranchState } from "@/features/branches/actions/branch-actions";
 import {
   useCreateBranch,
@@ -30,7 +31,7 @@ type ConversationViewProps = {
   conversationId: string;
   initialBranchState: ConversationBranchState;
   modelInfo: {
-    provider: "ollama" | "openai";
+    provider: AIProviderKind;
     model: string;
     label: string;
   };

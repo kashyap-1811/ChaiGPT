@@ -124,10 +124,12 @@ Copy [.env.example](.env.example) to `.env` and configure the values:
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | Yes | Set to `"/sign-in"` |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | Yes | Set to `"/"` |
 | `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | Yes | Set to `"/"` |
-| `AI_PROVIDER` | No | `"ollama"` (default) or `"openai"` |
-| `OLLAMA_BASE_URL` | No | Defaults to `"http://localhost:11434/v1"` (accepts any OpenAI-compatible `/v1` URL) |
+| `AI_PROVIDER` | No | `"ollama"` (default locally), `"groq"` (free cloud for Vercel), or `"openai"` |
+| `OLLAMA_BASE_URL` | No | Defaults to `"http://localhost:11434/v1"` |
 | `OLLAMA_MODEL` | No | Defaults to `"qwen2.5:3b"` |
-| `OLLAMA_API_KEY` | No | Defaults to `"ollama"` (set to your provider key when pointing at Groq/OpenRouter/etc.) |
+| `OLLAMA_API_KEY` | No | Defaults to `"ollama"` |
+| `GROQ_API_KEY` | No | Used when `AI_PROVIDER="groq"` (or auto-selected in production if `OLLAMA_BASE_URL` is unset) |
+| `GROQ_MODEL` | No | Defaults to `"llama-3.3-70b-versatile"` |
 | `OPENAI_API_KEY` | No | Used when `AI_PROVIDER="openai"` |
 | `OPENAI_MODEL` | No | Defaults to `"gpt-4o-mini"` |
 | `TAVILY_API_KEY` | No | Optional Tavily API key (1,000 free searches/month); falls back to built-in public search if omitted |
@@ -178,9 +180,10 @@ Open [http://localhost:3000](http://localhost:3000), sign in via Clerk, and star
 
 ### How to Deploy Live on Vercel
 1. Push your repository to GitHub (`.env` is gitignored; `postinstall` automatically runs `prisma generate` during Vercel builds).
-2. Import the repository in **Vercel** and add your `DATABASE_URL`, Clerk keys, and `TAVILY_API_KEY` in **Project Settings → Environment Variables**.
-3. Choose an **inference backend reachable from Vercel** (zero code changes required):
-   - **Recommended Free Cloud Option (e.g. Groq / OpenRouter / Gemini OpenAI-compat):** Keep `AI_PROVIDER="ollama"` and point `OLLAMA_BASE_URL` + `OLLAMA_API_KEY` + `OLLAMA_MODEL` at any OpenAI-compatible `/v1` endpoint (for example Groq's free tier: `OLLAMA_BASE_URL="https://api.groq.com/openai/v1"`, `OLLAMA_MODEL="llama-3.3-70b-versatile"`, `OLLAMA_API_KEY="<your-groq-key>"`).
-   - **OpenAI Option:** Set `AI_PROVIDER="openai"` and `OPENAI_API_KEY="sk-..."`.
-   - **Remote Ollama Option:** Host Ollama on a GPU VPS (or expose your local Mac via Cloudflare Tunnel / ngrok while running) and set `OLLAMA_BASE_URL="https://your-ollama-host/v1"`.
-4. Deploy—Vercel will build and serve the live app cleanly.
+2. Create a free [Groq](https://console.groq.com) API key (no credit card required).
+3. Import the repository in **Vercel** and add your Environment Variables in **Project Settings → Environment Variables**:
+   - `DATABASE_URL` (your NeonDB URL with `sslmode=verify-full`)
+   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and Clerk redirect URLs
+   - `AI_PROVIDER="groq"`, `GROQ_API_KEY="gsk_..."`, `GROQ_MODEL="llama-3.3-70b-versatile"`
+   - `TAVILY_API_KEY="tvly-..."` (optional, for enhanced web search)
+4. Deploy—Vercel will build and serve the live app cleanly while your local `.env` continues using Ollama (`qwen2.5:3b`).
