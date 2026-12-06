@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpIcon, GlobeIcon, SparklesIcon } from "lucide-react";
+import { ArrowUpIcon, GlobeIcon, SparklesIcon, SquareIcon } from "lucide-react";
 
 import {
   InputGroup,
@@ -9,12 +9,12 @@ import {
   InputGroupButton,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { Spinner } from "@/components/ui/spinner";
 import type { WebSearchMode } from "@/app/api/chat/route";
 import { cn } from "@/lib/utils";
 
 type ChatComposerProps = {
   onSend: (content: string) => Promise<void> | void;
+  onStop?: () => void;
   isSending?: boolean;
   placeholder?: string;
   className?: string;
@@ -51,6 +51,7 @@ const SEARCH_MODES: Array<{
  */
 export function ChatComposer({
   onSend,
+  onStop,
   isSending = false,
   placeholder = "Message ChaiGPT…",
   className,
@@ -119,16 +120,30 @@ export function ChatComposer({
             className="max-h-48 min-h-12 py-3.5 pl-4 text-[15px] leading-relaxed"
           />
           <InputGroupAddon align="inline-end" className="self-end pr-2 pb-2">
-            <InputGroupButton
-              type="submit"
-              size="icon-sm"
-              variant="default"
-              disabled={!canSend}
-              className="size-9 rounded-full"
-              aria-label="Send message"
-            >
-              {isSending ? <Spinner /> : <ArrowUpIcon />}
-            </InputGroupButton>
+            {isSending && onStop ? (
+              <InputGroupButton
+                type="button"
+                size="icon-sm"
+                variant="secondary"
+                onClick={onStop}
+                className="size-9 rounded-full"
+                aria-label="Stop generating"
+                title="Stop generating"
+              >
+                <SquareIcon className="size-3.5 fill-current" />
+              </InputGroupButton>
+            ) : (
+              <InputGroupButton
+                type="submit"
+                size="icon-sm"
+                variant="default"
+                disabled={!canSend}
+                className="size-9 rounded-full"
+                aria-label="Send message"
+              >
+                <ArrowUpIcon />
+              </InputGroupButton>
+            )}
           </InputGroupAddon>
         </div>
 

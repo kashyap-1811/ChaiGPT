@@ -508,7 +508,7 @@ export async function executeWebSearch(
 /** AI SDK tool allowing the LLM to search the web for real-time information. */
 export const webSearchTool = tool({
   description:
-    "Search the live web for current events, real-time facts, recent news, software releases, or anything you are not certain about.",
+    "Search the live web for real-time information, links, recent news, job postings, websites, software releases, prices, weather, or any current facts.",
   inputSchema: z.object({
     query: z
       .string()

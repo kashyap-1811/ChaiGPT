@@ -139,16 +139,16 @@ export async function POST(req: Request) {
   const today = new Date().toISOString().slice(0, 10);
   const baseSystem =
     conversation.systemPrompt?.trim() ||
-    `You are ChaiGPT, a helpful, accurate AI assistant. Today's date is ${today}.`;
+    `You are ChaiGPT, a helpful, accurate AI assistant. Today's date is ${today}. Keep answers concise, well-structured, and never repeat the same point or list item.`;
 
   const systemPrompt =
     webSearchMode === "off"
       ? baseSystem
       : `${baseSystem}
-You have access to the \`webSearch\` tool to look up live information from the web.
-Use \`webSearch\` whenever the user asks about current events, recent news, live prices, weather, sports, recent software releases, or facts you are unsure about.
-Do NOT call \`webSearch\` for simple greetings, general programming concepts, math, or creative writing unless the user asks to search.
-When you use \`webSearch\`, synthesize a clear, accurate answer from the retrieved results and cite source titles/URLs naturally.`;
+You have a live \`webSearch\` tool enabled right now. NEVER say you cannot access the internet, browse, or search the web.
+ALWAYS call \`webSearch\` before answering whenever the user asks to find, look up, search, get links, or asks about recent/latest/current information (news, job postings, prices, weather, sports, releases, websites, or facts after your training).
+Only answer without \`webSearch\` for simple greetings, general coding concepts, math, or creative writing.
+When you call \`webSearch\`, summarize the retrieved results concisely (max 5-7 bullet points unless asked for more), include the source URLs returned by the tool, and never invent links or repeat points.`;
 
   const tools = webSearchMode === "off" ? undefined : { webSearch: webSearchTool };
 
@@ -161,7 +161,11 @@ When you use \`webSearch\`, synthesize a clear, accurate answer from the retriev
       messages: modelMessages,
       tools,
       stopWhen: stepCountIs(5),
-      temperature: 0.2,
+      temperature: 0.4,
+      frequencyPenalty: 0.5,
+      presencePenalty: 0.2,
+      maxOutputTokens: 1200,
+      abortSignal: req.signal,
       prepareStep: ({ stepNumber }) => {
         if (webSearchMode === "always" && stepNumber === 0 && tools) {
           return {

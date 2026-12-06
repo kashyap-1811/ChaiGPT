@@ -77,6 +77,7 @@ export const ConversationView = ({
     setMessages,
     sendMessage,
     regenerate,
+    stop,
     status,
     error,
   } = useChat({
@@ -217,6 +218,7 @@ export const ConversationView = ({
             }
           );
         }}
+        onStop={() => void stop()}
         isSending={status !== "ready" || isBranchBusy}
         webSearchMode={webSearchMode}
         onWebSearchModeChange={setWebSearchMode}
