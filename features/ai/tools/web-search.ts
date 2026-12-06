@@ -170,7 +170,7 @@ async function searchTavily(
     .map((item) => ({
       title: cleanText(item.title ?? ""),
       url: item.url ?? "",
-      snippet: cleanText(item.content ?? ""),
+      snippet: cleanText(item.content ?? "").slice(0, 320),
       source: getHostname(item.url ?? ""),
       ...(item.published_date ? { publishedAt: item.published_date } : {}),
     }));
@@ -178,7 +178,7 @@ async function searchTavily(
   return {
     query,
     provider: "tavily",
-    ...(data.answer ? { answer: cleanText(data.answer) } : {}),
+    ...(data.answer ? { answer: cleanText(data.answer).slice(0, 500) } : {}),
     results,
     searchedAt: new Date().toISOString(),
   };
@@ -514,13 +514,6 @@ export const webSearchTool = tool({
       .string()
       .min(1)
       .describe("Concise, specific web search query to look up."),
-    maxResults: z
-      .number()
-      .int()
-      .min(1)
-      .max(8)
-      .optional()
-      .describe("Maximum number of results to return (default 5)."),
   }),
-  execute: async ({ query, maxResults }) => executeWebSearch(query, maxResults),
+  execute: async ({ query }) => executeWebSearch(query, 5),
 });

@@ -13,7 +13,7 @@ export const DEFAULT_OLLAMA_BASE_URL =
 
 /** Default Groq model with native tool calling on Groq's free cloud tier. */
 export const DEFAULT_GROQ_MODEL =
-  process.env.GROQ_MODEL?.trim() || "llama-3.3-70b-versatile";
+  process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b";
 
 /** Default OpenAI-compatible base URL for Groq Cloud. */
 export const DEFAULT_GROQ_BASE_URL =

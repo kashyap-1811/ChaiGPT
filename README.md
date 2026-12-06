@@ -11,7 +11,7 @@ It extends the base ChaiGPT Build starter with two production-grade capabilities
 ## Key Capabilities
 
 ### 1. Autonomous Web Search Tool Calling
-- **LLM-Driven Decisions**: Uses `streamText` with `tools: { webSearch }` and `stopWhen: stepCountIs(5)` ([app/api/chat/route.ts](app/api/chat/route.ts)). The model automatically invokes `webSearch` for real-time topics (news, job listings, prices, weather, software releases, links) and answers directly for math, general coding, or greetings.
+- **LLM-Driven Decisions & Two-Phase Synthesis**: Uses `createUIMessageStream` + `streamText` with `tools: { webSearch }` and `stopWhen: stepCountIs(2)` ([app/api/chat/route.ts](app/api/chat/route.ts)). The model automatically invokes `webSearch` for real-time topics (news, job listings, prices, weather, software releases, links) and answers directly for math, general coding, or greetings. If a model spends all tool steps searching without emitting final prose, a clean tool-free synthesis step automatically streams the final answer from the retrieved results.
 - **Interactive Search Modes**: Switch between **`Web Search: Auto`** (model decides), **`Web Search: Always`** (forces search on step 1 via `prepareStep`), and **`Web Search: Off`** directly from the composer ([features/conversation/components/chat-composer.tsx](features/conversation/components/chat-composer.tsx)).
 - **Resilient Dual-Layer Search Engine** ([features/ai/tools/web-search.ts](features/ai/tools/web-search.ts)):
   - **Primary (Optional Free Key)**: Uses **Tavily Search API** (`https://api.tavily.com/search`) when `TAVILY_API_KEY` is set, returning instant summaries and rich snippets.
@@ -34,8 +34,8 @@ It extends the base ChaiGPT Build starter with two production-grade capabilities
   - **Rename & Safe Delete**: Accessible rename dialog and delete confirmation (`AlertDialog`). The default `Main` branch is protected from deletion, and deleting an intermediate branch safely reassigns required shared prefix messages to child branches inside a `prisma.$transaction`.
   - **Branch From User Prompt**: If a branch ends on a user message, a **Generate assistant reply from this branch point** action lets you generate an alternative answer immediately.
 
-### 3. Streaming Chat Experience & Local LLM Support
-- **Local Model via Ollama**: Configured in [features/ai/utils/model.ts](features/ai/utils/model.ts) using `@ai-sdk/openai`'s `createOpenAI({ baseURL }).chat(model)` against Ollama's `/v1/chat/completions` endpoint, defaulting to **`qwen2.5:3b`** (~1.9 GB `Q4_K_M`, native tool calling, tuned with repetition penalties and `maxOutputTokens: 1200` for 16 GB Apple Silicon Macs).
+### 3. Streaming Chat Experience & Local / Cloud LLM Support
+- **Local Model via Ollama + Cloud Groq Support**: Configured in [features/ai/utils/model.ts](features/ai/utils/model.ts) using `@ai-sdk/openai`'s `createOpenAI({ baseURL }).chat(model)` against `/v1/chat/completions`. Defaults locally to **`qwen2.5:3b`** (~1.9 GB `Q4_K_M`, native tool calling, tuned with repetition penalties and `maxOutputTokens: 1200` for 16 GB Apple Silicon Macs) and supports **Groq Cloud** (`openai/gpt-oss-20b` default) for zero-cost cloud/Vercel deployments.
 - **Abort / Stop Streaming**: Click the **Stop** button in the composer during generation to abort both the UI stream and local Ollama inference via `req.signal`.
 - **Chat Management & Auth**: Clerk authentication with automatic race-safe user onboarding ([features/auth/action/onboard.ts](features/auth/action/onboard.ts), [features/auth/action/require-user.ts](features/auth/action/require-user.ts)), sidebar conversation list with pin/rename/delete, dark/light theme toggle, and Streamdown markdown rendering (code blocks, math, Mermaid, CJK).
 
@@ -47,7 +47,7 @@ It extends the base ChaiGPT Build starter with two production-grade capabilities
 | --- | --- |
 | Framework | Next.js 16.2 (App Router, Turbopack), React 19, TypeScript |
 | AI & Streaming | Vercel AI SDK (`ai` v7), `@ai-sdk/react`, `@ai-sdk/openai`, `zod`, `streamdown` |
-| Local / Cloud LLM | Ollama (`qwen2.5:3b` default) or any OpenAI-compatible `/v1/chat/completions` endpoint |
+| Local / Cloud LLM | Ollama (`qwen2.5:3b` default), Groq Cloud (`openai/gpt-oss-20b` default), or OpenAI |
 | Web Search | Tavily Search API + Google News RSS / Bing News RSS / Wikipedia / DuckDuckGo IA fallback |
 | Database & ORM | PostgreSQL (NeonDB) + Prisma 7 (`@prisma/adapter-pg`) |
 | Authentication | Clerk (`@clerk/nextjs`) |
@@ -67,9 +67,10 @@ Browser (ConversationView + useChat)
         ├── Verify Clerk auth + conversation & branch ownership
         ├── Load ancestor-resolved branch history (loadChatMessages)
         ├── Persist user message to active branch
-        ├── streamText({ model, tools: { webSearch }, stopWhen: stepCountIs(5), abortSignal })
-        │     ├── Step 1: Model invokes webSearch (Tavily or public fallback)
+        ├── Phase 1: streamText({ model, tools: { webSearch }, stopWhen: stepCountIs(2), abortSignal })
+        │     ├── Step 1: Model invokes webSearch (Tavily or public fallback, compact snippets)
         │     └── Step 2: Model streams final synthesized answer
+        ├── Phase 2 (Fallback): If Phase 1 ended without final text, stream a tool-free synthesis pass from retrieved results
         └── onEnd: Persist assistant UIMessage.parts (text + tool calls + tool results)
 ```
 
@@ -129,7 +130,7 @@ Copy [.env.example](.env.example) to `.env` and configure the values:
 | `OLLAMA_MODEL` | No | Defaults to `"qwen2.5:3b"` |
 | `OLLAMA_API_KEY` | No | Defaults to `"ollama"` |
 | `GROQ_API_KEY` | No | Used when `AI_PROVIDER="groq"` (or auto-selected in production if `OLLAMA_BASE_URL` is unset) |
-| `GROQ_MODEL` | No | Defaults to `"llama-3.3-70b-versatile"` |
+| `GROQ_MODEL` | No | Defaults to `"openai/gpt-oss-20b"` |
 | `OPENAI_API_KEY` | No | Used when `AI_PROVIDER="openai"` |
 | `OPENAI_MODEL` | No | Defaults to `"gpt-4o-mini"` |
 | `TAVILY_API_KEY` | No | Optional Tavily API key (1,000 free searches/month); falls back to built-in public search if omitted |
@@ -184,6 +185,6 @@ Open [http://localhost:3000](http://localhost:3000), sign in via Clerk, and star
 3. Import the repository in **Vercel** and add your Environment Variables in **Project Settings → Environment Variables**:
    - `DATABASE_URL` (your NeonDB URL with `sslmode=verify-full`)
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and Clerk redirect URLs
-   - `AI_PROVIDER="groq"`, `GROQ_API_KEY="gsk_..."`, `GROQ_MODEL="llama-3.3-70b-versatile"`
+   - `AI_PROVIDER="groq"`, `GROQ_API_KEY="gsk_..."`, `GROQ_MODEL="openai/gpt-oss-20b"`
    - `TAVILY_API_KEY="tvly-..."` (optional, for enhanced web search)
 4. Deploy—Vercel will build and serve the live app cleanly while your local `.env` continues using Ollama (`qwen2.5:3b`).
